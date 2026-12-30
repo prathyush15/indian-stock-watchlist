@@ -3,105 +3,100 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Indian Stock Watchlist Dashboard</title>
+  <title>Interactive Metrics Dashboard</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
     .container { max-width: 960px; margin: 0 auto; }
     h1 { margin: 0 0 8px; font-size: 1.75rem; }
     .subtitle { color: #94a3b8; margin-bottom: 20px; font-size: 0.95rem; }
     .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-    input, select, button { padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 0.9rem; }
+    input, select, button { padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 0.9rem; }
     button { cursor: pointer; background: #2563eb; border-color: #2563eb; font-weight: 600; }
     button:hover { background: #1d4ed8; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; }
-    .card h3 { margin: 0 0 4px; font-size: 1.1rem; }
-    .symbol { color: #94a3b8; font-size: 0.85rem; margin-bottom: 12px; }
-    .price { font-size: 1.5rem; font-weight: 700; }
-    .pos { color: #4ade80; }
-    .neg { color: #f87171; }
+    .card .label { color: #94a3b8; font-size: 0.85rem; margin-bottom: 6px; }
+    .card .value { font-size: 1.5rem; font-weight: 700; }
     table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 12px; overflow: hidden; }
     th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #334155; }
-    th { background: #0b1220; color: #94a3b8; font-weight: 600; cursor: pointer; }
+    th { background: #0f172a; color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; background: #334155; }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Indian Stock Watchlist</h1>
-    <div class="subtitle" id="updated">Tracking Wipro, Indian Oil Corpn., and Union Bank of India</div>
+    <h1>Interactive Metrics Dashboard</h1>
+    <p class="subtitle">Generic starter dashboard with live search, category filtering, and summary KPIs.</p>
+
     <div class="controls">
-      <input id="search" type="text" placeholder="Filter by name or symbol..." />
-      <select id="sector">
-        <option value="ALL">All Sectors</option>
-        <option value="IT Services">IT Services</option>
-        <option value="Oil & Gas">Oil & Gas</option>
-        <option value="Banking">Banking</option>
+      <input id="searchInput" type="text" placeholder="Search items..." />
+      <select id="categoryFilter">
+        <option value="All">All Categories</option>
+        <option value="Hardware">Hardware</option>
+        <option value="Furniture">Furniture</option>
+        <option value="Software">Software</option>
       </select>
-      <select id="sort">
-        <option value="name">Sort: Name</option>
-        <option value="price">Sort: Price (High-Low)</option>
-        <option value="change_pct">Sort: % Change (High-Low)</option>
-      </select>
-      <button id="reload">Reload watchlist_data.json</button>
+      <button id="resetBtn" type="button">Reset</button>
     </div>
-    <div class="cards" id="cards"></div>
+
+    <div class="cards">
+      <div class="card"><div class="label">Visible Items</div><div class="value" id="kpiItems">0</div></div>
+      <div class="card"><div class="label">Total Quantity</div><div class="value" id="kpiQty">0</div></div>
+      <div class="card"><div class="label">Grand Total</div><div class="value" id="kpiTotal">$0</div></div>
+    </div>
+
     <table>
       <thead>
-        <tr><th>Stock</th><th>Symbol</th><th>Sector</th><th>Price (INR)</th><th>Change</th><th>% Change</th></tr>
+        <tr><th>ID</th><th>Item</th><th>Category</th><th>Quantity</th><th>Unit Cost</th><th>Total</th></tr>
       </thead>
-      <tbody id="tbody"></tbody>
+      <tbody id="tableBody"></tbody>
     </table>
   </div>
-  <script>
-    const FALLBACK = {
-      updated_at: "Sample data (run make_watchlist.py for live quotes)",
-      stocks: [
-        { name: "Wipro", symbol: "WIPRO.NS", sector: "IT Services", price: 295.4, prev_close: 292.1, change: 3.3, change_pct: 1.13 },
-        { name: "Indian Oil Corpn.", symbol: "IOC.NS", sector: "Oil & Gas", price: 142.8, prev_close: 144.0, change: -1.2, change_pct: -0.83 },
-        { name: "Union Bank of India", symbol: "UNIONBANK.NS", sector: "Banking", price: 118.5, prev_close: 116.9, change: 1.6, change_pct: 1.37 }
-      ]
-    };
-    let state = FALLBACK;
 
-    async function loadData() {
-      try {
-        const res = await fetch("./watchlist_data.json", { cache: "no-store" });
-        if (!res.ok) throw new Error("Not found");
-        state = await res.json();
-      } catch {
-        state = FALLBACK;
-      }
-      render();
-    }
+  <script>
+    const records = [
+      { id: 1, item: "Laptop", category: "Hardware", qty: 5, cost: 1200 },
+      { id: 2, item: "Monitor", category: "Hardware", qty: 10, cost: 300 },
+      { id: 3, item: "Desk Chair", category: "Furniture", qty: 8, cost: 250 },
+      { id: 4, item: "License Pack", category: "Software", qty: 15, cost: 100 }
+    ];
+
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const resetBtn = document.getElementById("resetBtn");
+    const tableBody = document.getElementById("tableBody");
+    const kpiItems = document.getElementById("kpiItems");
+    const kpiQty = document.getElementById("kpiQty");
+    const kpiTotal = document.getElementById("kpiTotal");
 
     function render() {
-      const q = document.getElementById("search").value.toLowerCase();
-      const sec = document.getElementById("sector").value;
-      const sortBy = document.getElementById("sort").value;
-      document.getElementById("updated").textContent = "Last updated: " + (state.updated_at || "N/A");
-
-      let list = (state.stocks || []).filter(s =>
-        (sec === "ALL" || s.sector === sec) &&
-        (s.name.toLowerCase().includes(q) || s.symbol.toLowerCase().includes(q))
+      const q = searchInput.value.trim().toLowerCase();
+      const cat = categoryFilter.value;
+      const filtered = records.filter(r =>
+        (cat === "All" || r.category === cat) &&
+        (r.item.toLowerCase().includes(q) || r.category.toLowerCase().includes(q))
       );
-      list.sort((a, b) => sortBy === "name" ? a.name.localeCompare(b.name) : (b[sortBy] || 0) - (a[sortBy] || 0));
 
-      document.getElementById("cards").innerHTML = list.map(s => {
-        const cls = (s.change || 0) >= 0 ? "pos" : "neg";
-        const sign = (s.change || 0) >= 0 ? "+" : "";
-        return `<div class="card"><h3>${s.name}</h3><div class="symbol">${s.symbol} · ${s.sector}</div><div class="price">₹${(s.price ?? "-")}</div><div class="${cls}">${sign}${s.change ?? 0} (${sign}${s.change_pct ?? 0}%)</div></div>`;
-      }).join("");
+      tableBody.innerHTML = filtered.map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td>${r.item}</td>
+          <td><span class="badge">${r.category}</span></td>
+          <td>${r.qty}</td>
+          <td>$${r.cost.toLocaleString()}</td>
+          <td>$${(r.qty * r.cost).toLocaleString()}</td>
+        </tr>
+      `).join("");
 
-      document.getElementById("tbody").innerHTML = list.map(s => {
-        const cls = (s.change || 0) >= 0 ? "pos" : "neg";
-        const sign = (s.change || 0) >= 0 ? "+" : "";
-        return `<tr><td>${s.name}</td><td>${s.symbol}</td><td>${s.sector}</td><td>₹${s.price ?? "-"}</td><td class="${cls}">${sign}${s.change ?? 0}</td><td class="${cls}">${sign}${s.change_pct ?? 0}%</td></tr>`;
-      }).join("");
+      kpiItems.textContent = filtered.length;
+      kpiQty.textContent = filtered.reduce((sum, r) => sum + r.qty, 0);
+      kpiTotal.textContent = "$" + filtered.reduce((sum, r) => sum + r.qty * r.cost, 0).toLocaleString();
     }
 
-    ["search", "sector", "sort"].forEach(id => document.getElementById(id).addEventListener("input", render));
-    document.getElementById("reload").addEventListener("click", loadData);
-    loadData();
+    searchInput.addEventListener("input", render);
+    categoryFilter.addEventListener("change", render);
+    resetBtn.addEventListener("click", () => { searchInput.value = ""; categoryFilter.value = "All"; render(); });
+    render();
   </script>
 </body>
 </html>
